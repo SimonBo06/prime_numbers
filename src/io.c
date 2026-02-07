@@ -1,13 +1,6 @@
-#ifndef IO_H
-#define IO_H
-
-#include <stdio.h>
-#include <stdlib.h>
-
-#include "bits.h"
-#include "config.h"
-#include "convert.h"
-#include "types.h"
+#include "../include/io.h"
+#include "../include/config.h"
+#include "../include/convert.h"
 
 void print_fmt(uint64_t n) {
     if (n < 1000) {
@@ -18,13 +11,7 @@ void print_fmt(uint64_t n) {
     printf("'%03ld", n % 1000);
 }
 
-void print_range(bitset_t primes[], uint64_t range_start, uint64_t range_end) {
-    FILE *fptr = fopen(PATH, "a");
-    if (fptr == NULL) {
-        printf("Error: Could not open file.\n");
-        exit(1);
-    }
-
+void print_range(bitset_t primes[], uint64_t range_start, uint64_t range_end, FILE *fptr) {
     char *my_buffer = malloc(BUFFER_SIZE * sizeof(char));
     size_t offset = 0;
 
@@ -56,43 +43,25 @@ void print_range(bitset_t primes[], uint64_t range_start, uint64_t range_end) {
     if (offset > 0)
         fwrite(my_buffer, 1, offset, fptr);
     free(my_buffer);
-    fclose(fptr);
 }
 
-void prep_file() {
-    if (remove(PATH) == 0)
-        printf("File deleted successfully.\n");
-    else
-        printf("Error: Unable to delete the file.\n");
-}
-
-void print_base(uint64_t primes[], uint64_t base_nums) {
-    FILE *fptr = fopen(PATH, "a");
-    if (fptr == NULL) {
-        printf("Error: Could not open file.\n");
-        exit(1);
-    }
-
+void print_base(uint64_t primes[], uint64_t base_nums, FILE *fptr) {
     char *my_buffer = malloc(BUFFER_SIZE * sizeof(char));
     size_t offset = 0;
 
     for (uint64_t i = 0; i < base_nums; ++i) {
-        const int digit_count = number_to_string(my_buffer + offset, primes[i]);
-        const size_t bytes = (size_t)digit_count + 1; // include newline
-
-        if (offset + bytes > BUFFER_SIZE) {
+        int digit_count;
+        if (offset + 21 > BUFFER_SIZE) {
             fwrite(my_buffer, 1, offset, fptr);
             offset = 0;
-            number_to_string(my_buffer + offset, primes[i]);
+            digit_count = number_to_string(my_buffer + offset, primes[i]);
+        } else {
+            digit_count = number_to_string(my_buffer + offset, primes[i]);
         }
-
-        offset += bytes;
+        offset += (size_t)digit_count + 1;
     }
 
     if (offset > 0)
         fwrite(my_buffer, 1, offset, fptr);
     free(my_buffer);
-    fclose(fptr);
 }
-
-#endif

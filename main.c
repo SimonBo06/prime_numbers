@@ -4,10 +4,12 @@
 #include <pthread.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <time.h>
 
-#include "./include/IO.h"
 #include "./include/bits.h"
+#include "./include/config.h"
+#include "./include/io.h"
 #include "./include/types.h"
 
 #define CACHE_CHUNK (32 * 8 * 1024)
@@ -126,11 +128,18 @@ void calc_primes(uint64_t **primes, uint64_t base_nums, uint64_t limit, int core
     for (int i = 0; i < cores; ++i)
         pthread_create(&threads[i], NULL, worker, &thread_inputs[i]);
 
-    print_base(*primes, base_primes);
+    FILE *fptr = fopen(PATH, "w");
+
+    if (fptr == NULL) {
+        printf("Error: Could not open file.\n");
+        exit(1);
+    }
+
+    print_base(*primes, base_primes, fptr);
 
     for (int i = 0; i < cores; ++i) {
         pthread_join(threads[i], NULL);
-        print_range(thread_inputs[i].result, thread_inputs[i].range_start, thread_inputs[i].range_end);
+        print_range(thread_inputs[i].result, thread_inputs[i].range_start, thread_inputs[i].range_end, fptr);
 
         free(thread_inputs[i].result);
     }
@@ -160,8 +169,6 @@ int main(int argc, char *argv[]) {
         fprintf(stderr, "Error: cores must be larger than 0. Value given: %d\n", cores);
         return 1;
     }
-
-    prep_file();
 
     const uint64_t base_nums = ceil(sqrt(limit));
 
